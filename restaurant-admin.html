@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brasa - Administracion de restaurante</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --ember:#D85E26; --emberSoft:#FBE6D9; --emberText:#A8451A;
+  --herb:#5C8C45; --herbSoft:#E4EFDA; --herbText:#3F6630;
+  --saffron:#B9852C; --saffronSoft:#FAF0DA; --saffronText:#8A6420;
+  --cherry:#C24B46; --cherrySoft:#FAE3E2; --cherryText:#933531;
+  --sky:#3D7FA1; --skySoft:#E1EFF5; --skyText:#2A5E78;
+  --ink:#FAF7F2; --surface:#FFFFFF; --elevated:#F4EFE6; --elevatedHover:#ECE4D6;
+  --border:#E5DDCF; --borderSoft:#EFE9DC;
+  --text:#211C17; --textMuted:#766C5F; --textFaint:#A89C8A;
+}
+[data-theme="dark"] {
+  --ember:#E2672A; --emberSoft:#3A2519; --emberText:#FFB089;
+  --herb:#8FBF73; --herbSoft:#22301B; --herbText:#B6DE9C;
+  --saffron:#D9A441; --saffronSoft:#352A12; --saffronText:#F0C97D;
+  --cherry:#D9605B; --cherrySoft:#34191A; --cherryText:#F2A6A2;
+  --sky:#5FA3C4; --skySoft:#162a32; --skyText:#A9D4E8;
+  --ink:#0E0D0C; --surface:#171513; --elevated:#211E1B; --elevatedHover:#2A2622;
+  --border:#322E29; --borderSoft:#241F1C;
+  --text:#F4EFE8; --textMuted:#9C948A; --textFaint:#6B645C;
+}
+
+* { box-sizing: border-box; }
+body { margin:0; background:#0a0a0a; font-family:'Inter',sans-serif; }
+.app { background:var(--ink); border:1px solid var(--border); border-radius:18px; overflow:hidden;
+  min-height:640px; display:flex; color:var(--text); }
+
+@keyframes fadeUp { from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+@keyframes popIn { from{opacity:0; transform:scale(.97);} to{opacity:1; transform:scale(1);} }
+.fade { animation:fadeUp .35s ease both; }
+.pop { animation:popIn .18s ease both; }
+.scroll::-webkit-scrollbar { width:8px; height:8px; }
+.scroll::-webkit-scrollbar-thumb { background:var(--border); border-radius:8px; }
+.scroll::-webkit-scrollbar-track { background:transparent; }
+
+.icon { display:inline-flex; vertical-align:-3px; }
+.icon svg { width:1em; height:1em; }
+
+/* sidebar */
+.sidebar { width:210px; flex-shrink:0; border-right:1px solid var(--border); padding:20px 14px;
+  display:flex; flex-direction:column; gap:22px; }
+.logo { display:flex; align-items:center; gap:9px; padding:0 6px; }
+.logo-badge { width:30px; height:30px; border-radius:9px; background:var(--ember); display:flex;
+  align-items:center; justify-content:center; color:#fff; }
+.logo-name { font-family:'Fraunces',serif; font-weight:600; font-size:17px; }
+.nav { display:flex; flex-direction:column; gap:2px; }
+.nav-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px;
+  border:none; cursor:pointer; text-align:left; background:transparent; color:var(--textMuted);
+  font-family:'Inter',sans-serif; font-size:13.5px; font-weight:500; width:100%; }
+.nav-item.active { background:var(--elevated); color:var(--text); font-weight:600; }
+.nav-item .icon { color:var(--textMuted); }
+.nav-item.active .icon { color:var(--ember); }
+.role-box { margin-top:auto; display:flex; flex-direction:column; gap:8px; }
+.role-label { font-size:10.5px; color:var(--textFaint); text-transform:uppercase; letter-spacing:1px; padding:0 2px; }
+select, input { font-family:'Inter',sans-serif; }
+.role-select, .form-input { width:100%; padding:8px 9px; border-radius:9px; border:1px solid var(--border);
+  background:var(--elevated); color:var(--text); font-size:12.5px; outline:none; }
+
+/* main */
+.main { flex:1; min-width:0; display:flex; flex-direction:column; }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding:16px 26px;
+  border-bottom:1px solid var(--border); }
+.crumbs { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--textMuted); }
+.crumbs b { color:var(--text); font-weight:500; }
+.icon-btn { width:34px; height:34px; border-radius:10px; border:1px solid var(--border); background:var(--surface);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text); }
+.content { flex:1; padding:24px 26px; overflow-y:auto; }
+
+/* section header */
+.section-head { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:18px; gap:12px; flex-wrap:wrap; }
+.kicker { margin:0 0 4px; font-size:11.5px; font-weight:600; letter-spacing:1.2px; text-transform:uppercase; color:var(--ember); }
+.title { margin:0; font-family:'Fraunces',serif; font-weight:600; font-size:24px; }
+
+/* pills */
+.pill { font-family:'Inter',sans-serif; font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px;
+  letter-spacing:.2px; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; }
+.pill-ember { background:var(--emberSoft); color:var(--emberText); }
+.pill-herb { background:var(--herbSoft); color:var(--herbText); }
+.pill-saffron { background:var(--saffronSoft); color:var(--saffronText); }
+.pill-cherry { background:var(--cherrySoft); color:var(--cherryText); }
+.pill-sky { background:var(--skySoft); color:var(--skyText); }
+.pill-neutral { background:var(--elevated); color:var(--textMuted); }
+
+/* cards */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; }
+.stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px; }
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 18px 16px;
+  display:flex; flex-direction:column; gap:10px; }
+.stat-top { display:flex; align-items:center; justify-content:space-between; }
+.stat-icon { width:32px; height:32px; border-radius:10px; background:var(--elevated); display:flex;
+  align-items:center; justify-content:center; color:var(--textMuted); }
+.stat-icon.accent { background:var(--emberSoft); color:var(--ember); }
+.stat-value { margin:0; font-family:'Fraunces',serif; font-size:24px; font-weight:600; letter-spacing:-.3px; }
+.stat-label { margin:2px 0 0; font-size:12.5px; color:var(--textMuted); }
+.delta { display:flex; align-items:center; gap:3px; font-family:'JetBrains Mono',monospace; font-size:11.5px; }
+.delta.up { color:var(--herb); } .delta.down { color:var(--cherry); }
+
+/* tables grid */
+.tables-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px; }
+.table-card { text-align:left; cursor:pointer; border:1px solid var(--border); background:var(--surface);
+  border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:10px; position:relative; width:100%; }
+.table-dot { position:absolute; top:14px; right:14px; width:9px; height:9px; border-radius:99px; }
+.table-num { margin:0; font-family:'Fraunces',serif; font-size:26px; font-weight:600; }
+.table-cap { margin:2px 0 0; font-size:12px; color:var(--textMuted); }
+.table-mozo { margin:0; font-size:11.5px; color:var(--textFaint); }
+.legend { display:flex; gap:14px; flex-wrap:wrap; }
+.legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--textMuted); }
+.legend-dot { width:8px; height:8px; border-radius:99px; }
+
+/* kanban */
+.kanban { display:grid; grid-template-columns:repeat(4,minmax(220px,1fr)); gap:14px; overflow-x:auto; }
+.kanban-col-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.kanban-col-title { margin:0; font-weight:600; font-size:13px; }
+.kanban-col-count { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--textFaint); }
+.kanban-cards { display:flex; flex-direction:column; gap:10px; }
+.order-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px;
+  display:flex; flex-direction:column; gap:8px; }
+.order-head { display:flex; justify-content:space-between; align-items:center; }
+.order-table { font-family:'Fraunces',serif; font-size:17px; }
+.order-items { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px; }
+.order-items li { font-size:12.5px; color:var(--textMuted); display:flex; justify-content:space-between; }
+.order-items li span:last-child { color:var(--textFaint); }
+.advance-btn { margin-top:4px; padding:8px 10px; border-radius:9px; border:none; cursor:pointer;
+  background:var(--emberSoft); color:var(--emberText); font-size:12.5px; font-weight:600;
+  display:flex; align-items:center; justify-content:center; gap:5px; width:100%; }
+
+/* tickets (kitchen) */
+.tickets-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:22px; padding:4px 0 20px; }
+.ticket { background:#FBF7EE; color:#231F19; border-radius:4px; padding:16px 16px 14px;
+  font-family:'JetBrains Mono',monospace; position:relative;
+  background-image:repeating-linear-gradient(90deg, transparent, transparent 7px, rgba(0,0,0,.05) 7px, rgba(0,0,0,.05) 9px);
+  background-size:100% 6px; background-position:bottom; background-repeat:no-repeat;
+  box-shadow:0 6px 16px rgba(0,0,0,.28); }
+.ticket-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.ticket-table { font-size:19px; font-weight:700; }
+.ticket-time { font-size:11.5px; display:flex; align-items:center; gap:4px; color:#5a5448; }
+.ticket-time.urgent { color:#A32D2D; }
+.ticket-items { border-top:1px dashed #c9c2b2; border-bottom:1px dashed #c9c2b2; padding:8px 0; margin-bottom:10px; }
+.ticket-item { font-size:12.5px; display:flex; justify-content:space-between; padding:2px 0; }
+.ticket-foot { display:flex; justify-content:space-between; align-items:center; }
+.ticket-prio { font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:#857d6c; }
+.ticket-btn { background:#231F19; color:#FBF7EE; border:none; border-radius:4px; padding:6px 10px;
+  font-family:'JetBrains Mono',monospace; font-size:11px; cursor:pointer; font-weight:700; }
+
+/* menu */
+.cat-bar { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+.cat-chip { padding:7px 13px; border-radius:999px; border:1px solid var(--border); background:transparent;
+  color:var(--textMuted); font-size:12.5px; font-weight:500; cursor:pointer; }
+.cat-chip.active { border-color:var(--ember); background:var(--emberSoft); color:var(--emberText); }
+.search-box { display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:7px 10px; }
+.search-box input { background:none; border:none; outline:none; color:var(--text); font-size:13px; width:140px; }
+.menu-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:14px; }
+.menu-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px;
+  display:flex; flex-direction:column; gap:8px; }
+.menu-card.inactive { opacity:.5; }
+.menu-row { display:flex; justify-content:space-between; align-items:flex-start; }
+.menu-name { margin:0; font-family:'Fraunces',serif; font-size:17px; }
+.menu-desc { margin:0; font-size:12px; color:var(--textMuted); line-height:1.5; }
+.menu-foot { display:flex; justify-content:space-between; align-items:center; margin-top:4px; }
+.menu-price { font-family:'JetBrains Mono',monospace; font-size:15px; color:var(--ember); }
+.toggle-btn { font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:8px; border:1px solid var(--border);
+  background:var(--elevated); color:var(--text); cursor:pointer; }
+
+/* reservas */
+.date-group-label { margin:0 0 10px; font-size:11.5px; font-weight:600; letter-spacing:1px; text-transform:uppercase; color:var(--textFaint); }
+.reserv-row { background:var(--surface); border:1px solid var(--border); border-radius:13px; padding:12px 16px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.reserv-time { font-family:'JetBrains Mono',monospace; font-size:14px; color:var(--ember); min-width:44px; }
+.reserv-name { margin:0; font-size:13.5px; }
+.reserv-phone { margin:0; font-size:11.5px; color:var(--textMuted); }
+.reserv-notes { font-size:11.5px; color:var(--textFaint); font-style:italic; }
+.new-res-btn { display:flex; align-items:center; gap:6px; background:var(--ember); color:#fff; border:none;
+  border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+
+/* modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:center;
+  justify-content:center; z-index:50; padding:20px; }
+.modal-overlay.open { display:flex; }
+.modal-box { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:24px;
+  width:380px; max-width:100%; }
+.modal-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
+.modal-close { background:none; border:none; cursor:pointer; color:var(--textMuted); }
+.btn { padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--elevated);
+  color:var(--text); font-size:13px; font-weight:500; cursor:pointer; }
+.btn.active { border-color:var(--ember); background:var(--emberSoft); color:var(--emberText); }
+.btn.primary { background:var(--ember); color:#fff; border:none; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+
+@media (max-width: 760px) {
+  .app { flex-direction:column; }
+  .sidebar { width:100%; flex-direction:row; align-items:center; flex-wrap:wrap; }
+  .nav { flex-direction:row; flex-wrap:wrap; }
+  .role-box { margin-top:0; width:140px; }
+  .kanban { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app" data-theme="dark">
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 2c2 3-1 4-1 7a3 3 0 0 0 6 0c0-2-1-3-1-5 3 2 5 6 5 9a8 8 0 1 1-16 0c0-4 3-7 7-11z"/></svg>
+      </div>
+      <span class="logo-name">Brasa</span>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="role-box">
+      <label class="role-label">Rol activo</label>
+      <select class="role-select" id="roleSelect" onchange="setRole(this.value)"></select>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="crumbs">Restaurante Brasa <span id="crumbSep">&#8250;</span> <b id="crumbTab"></b></div>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()"></button>
+    </div>
+    <div class="content scroll" id="content"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tableModal" onclick="if(event.target===this) closeTableModal()">
+  <div class="modal-box pop" id="tableModalBox"></div>
+</div>
+
+<div class="modal-overlay" id="resModal" onclick="if(event.target===this) closeResModal()">
+  <div class="modal-box pop" id="resModalBox"></div>
+</div>
+
+<script>
+/* ---------------------------------------------------------------- */
+/*  Icons                                                            */
+/* ---------------------------------------------------------------- */
+const ICONS = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>',
+  dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  clipboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M9 11h6M9 15h6"/></svg>',
+  chef: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 21h10M9 21v-6M15 21v-6M5 10a4 4 0 0 1 3-7 4 4 0 0 1 8 0 4 4 0 0 1 3 7c0 2-2 3-9 3s-5-1-5-3z"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
+  dollar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5.5C17 3.6 14.8 2 12 2s-5 1.6-5 3.5S9.2 9 12 9s5 1.6 5 3.5S14.8 16 12 16s-5-1.6-5-3.5"/></svg>',
+  trendUp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M21 7v6h-6"/></svg>',
+  trendDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l6 6 4-4 8 8M21 17v-6h-6"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 9.5a3 3 0 1 0 0-6M22 21c0-3-2-5-4.5-5.7"/></svg>',
+  sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l1.8 5.4L19 9l-5.2 1.6L12 16l-1.8-5.4L5 9l5.2-1.6z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L1 9.3l7-.8z"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  arrowRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+function icon(name, size) { return '<span class="icon" style="font-size:'+(size||16)+'px">'+ICONS[name]+'</span>'; }
+
+/* ---------------------------------------------------------------- */
+/*  Mock data                                                        */
+/* ---------------------------------------------------------------- */
+const ROLES = ["Administrador","Encargado","Mozo","Cocina","Cajero"];
+const NAV = [
+  { id:"dashboard", label:"Dashboard", icon:"dashboard", roles:["Administrador","Encargado"] },
+  { id:"mesas", label:"Mesas", icon:"grid", roles:["Administrador","Encargado","Mozo","Cajero"] },
+  { id:"pedidos", label:"Pedidos", icon:"clipboard", roles:["Administrador","Encargado","Mozo"] },
+  { id:"cocina", label:"Cocina", icon:"chef", roles:["Administrador","Cocina"] },
+  { id:"menu", label:"Menu", icon:"book", roles:["Administrador","Encargado"] },
+  { id:"reservas", label:"Reservas", icon:"calendar", roles:["Administrador","Encargado","Cajero"] },
+];
+const STATUS_META = {
+  libre:{label:"Libre",tone:"herb"}, reservada:{label:"Reservada",tone:"saffron"},
+  ocupada:{label:"Ocupada",tone:"cherry"}, cuenta:{label:"Esperando cuenta",tone:"sky"},
+};
+const now = Date.now();
+function mkOrder(id, table, items, status, minsAgo, priority){
+  return { id, table, items, status, createdAt: now - minsAgo*60000, priority };
+}
+
+const STATE = {
+  dark:true, role:"Administrador", tab:"dashboard",
+  tables:[
+    {id:1,number:1,capacity:2,status:"libre",mozo:null,since:null},
+    {id:2,number:2,capacity:4,status:"ocupada",mozo:"Lucia",since:"20:10"},
+    {id:3,number:3,capacity:4,status:"reservada",mozo:null,since:"21:00"},
+    {id:4,number:4,capacity:6,status:"ocupada",mozo:"Martin",since:"19:45"},
+    {id:5,number:5,capacity:2,status:"libre",mozo:null,since:null},
+    {id:6,number:6,capacity:4,status:"cuenta",mozo:"Lucia",since:"19:20"},
+    {id:7,number:7,capacity:2,status:"ocupada",mozo:"Nair",since:"20:35"},
+    {id:8,number:8,capacity:8,status:"libre",mozo:null,since:null},
+    {id:9,number:9,capacity:4,status:"reservada",mozo:null,since:"21:30"},
+    {id:10,number:10,capacity:4,status:"ocupada",mozo:"Martin",since:"20:00"},
+    {id:11,number:11,capacity:2,status:"libre",mozo:null,since:null},
+    {id:12,number:12,capacity:6,status:"cuenta",mozo:"Nair",since:"19:05"},
+  ],
+  orders:[
+    mkOrder(101,2,[{n:"Milanesa napolitana",q:2},{n:"Papas fritas",q:1}],"preparando",6,"alta"),
+    mkOrder(102,4,[{n:"Pizza muzzarella",q:1},{n:"Cerveza artesanal",q:3}],"pendiente",2,"media"),
+    mkOrder(103,7,[{n:"Ensalada caesar",q:1},{n:"Agua con gas",q:2}],"listo",11,"baja"),
+    mkOrder(104,10,[{n:"Bife de chorizo",q:2},{n:"Pure rustico",q:2},{n:"Malbec copa",q:2}],"preparando",14,"alta"),
+    mkOrder(105,6,[{n:"Tiramisu",q:2},{n:"Cafe cortado",q:2}],"entregado",22,"baja"),
+    mkOrder(106,12,[{n:"Empanadas de carne",q:6},{n:"Sorrentinos",q:1}],"pendiente",1,"alta"),
+  ],
+  menuItems:[
+    {id:1,name:"Provoleta a la parrilla",cat:"Entradas",price:6400,desc:"Queso provolone grillado con oregano y aceite de oliva",popular:true,active:true},
+    {id:2,name:"Empanadas de carne",cat:"Entradas",price:1200,desc:"Carne cortada a cuchillo, comino y huevo",popular:true,active:true},
+    {id:3,name:"Sorrentinos de jamon y queso",cat:"Pastas",price:7800,desc:"Pasta rellena casera con salsa rosa",popular:false,active:true},
+    {id:4,name:"Tallarines al pesto",cat:"Pastas",price:6900,desc:"Albahaca fresca, pinones y parmesano",popular:false,active:true},
+    {id:5,name:"Bife de chorizo",cat:"Carnes",price:12500,desc:"300g con guarnicion a eleccion",popular:true,active:true},
+    {id:6,name:"Milanesa napolitana",cat:"Carnes",price:9800,desc:"Jamon, queso y salsa de tomate casera",popular:true,active:true},
+    {id:7,name:"Pizza muzzarella",cat:"Pizzas",price:7200,desc:"Masa madre, muzzarella y oregano",popular:true,active:true},
+    {id:8,name:"Pizza cuatro quesos",cat:"Pizzas",price:8400,desc:"Muzzarella, roquefort, parmesano y provolone",popular:false,active:false},
+    {id:9,name:"Ensalada caesar",cat:"Ensaladas",price:5600,desc:"Pollo grillado, croutones y aderezo caesar",popular:false,active:true},
+    {id:10,name:"Tiramisu",cat:"Postres",price:4200,desc:"Receta tradicional con mascarpone",popular:true,active:true},
+    {id:11,name:"Flan casero",cat:"Postres",price:3600,desc:"Con dulce de leche y crema",popular:false,active:true},
+    {id:12,name:"Malbec copa",cat:"Bebidas",price:3400,desc:"Bodega Catena Zapata, Mendoza",popular:false,active:true},
+  ],
+  reservations:[
+    {id:1,name:"Sofia Aguirre",phone:"+54 11 4455-1290",people:4,date:"2026-06-30",time:"21:00",notes:"Cumpleanos, traer torta a las 22hs"},
+    {id:2,name:"Diego Ferro",phone:"+54 11 5566-3321",people:2,date:"2026-06-30",time:"21:30",notes:""},
+    {id:3,name:"Carla Nunez",phone:"+54 11 2233-9087",people:6,date:"2026-07-01",time:"20:30",notes:"Mesa cerca de la ventana"},
+    {id:4,name:"Tomas Bianchi",phone:"+54 11 3344-7765",people:3,date:"2026-07-01",time:"22:00",notes:""},
+    {id:5,name:"Valentina Roca",phone:"+54 11 6677-4412",people:2,date:"2026-07-02",time:"20:00",notes:"Alergia al mani"},
+  ],
+  menuCat:"Todas", menuQuery:"", selectedTableId:null,
+};
+const CATEGORIES = ["Entradas","Pastas","Carnes","Pizzas","Ensaladas","Postres","Bebidas"];
+const WEEKLY_SALES = [
+  {day:"Lun",v:410000},{day:"Mar",v:380000},{day:"Mie",v:452000},
+  {day:"Jue",v:498000},{day:"Vie",v:712000},{day:"Sab",v:865000},{day:"Dom",v:690000},
+];
+const TOP_DISHES = [
+  {name:"Bife de chorizo",v:142},{name:"Milanesa napol.",v:121},
+  {name:"Pizza muzza.",v:108},{name:"Empanadas",v:96},{name:"Tiramisu",v:74},
+];
+const ORDER_FLOW = ["pendiente","preparando","listo","entregado"];
+const ORDER_LABEL = {pendiente:"Pendiente",preparando:"Preparando",listo:"Listo",entregado:"Entregado"};
+
+function money(n){ return "$"+n.toLocaleString("es-AR"); }
+function initials(name){ return name.split(" ").map(p=>p[0]).join(""); }
+
+/* ---------------------------------------------------------------- */
+/*  Renderers                                                        */
+/* ---------------------------------------------------------------- */
+function renderDashboard(){
+  const ocupadas = STATE.tables.filter(x=>x.status==="ocupada"||x.status==="cuenta").length;
+  const libres = STATE.tables.filter(x=>x.status==="libre").length;
+  const enCocina = STATE.orders.filter(o=>o.status==="pendiente"||o.status==="preparando").length;
+  const entregados = STATE.orders.filter(o=>o.status==="entregado").length + 38;
+
+  const statCard = (iconName, label, value, delta, accent) => `
+    <div class="stat-card fade">
+      <div class="stat-top">
+        <div class="stat-icon ${accent?'accent':''}">${icon(iconName)}</div>
+        ${delta!==undefined?`<div class="delta ${delta>=0?'up':'down'}">${icon(delta>=0?'trendUp':'trendDown',12)} ${Math.abs(delta)}%</div>`:''}
+      </div>
+      <div><p class="stat-value">${value}</p><p class="stat-label">${label}</p></div>
+    </div>`;
+
+  const maxV = Math.max(...WEEKLY_SALES.map(d=>d.v));
+  const minV = Math.min(...WEEKLY_SALES.map(d=>d.v));
+  const W=560,H=170,pad=10;
+  const pts = WEEKLY_SALES.map((d,i)=>{
+    const x = pad + (i/(WEEKLY_SALES.length-1))*(W-2*pad);
+    const y = H - pad - ((d.v-minV)/(maxV-minV||1))*(H-2*pad);
+    return [x,y];
+  });
+  const linePath = pts.map((p,i)=>(i===0?"M":"L")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+  const areaPath = linePath + ` L${pts[pts.length-1][0]},${H-pad} L${pts[0][0]},${H-pad} Z`;
+
+  const maxDish = Math.max(...TOP_DISHES.map(d=>d.v));
+
+  return `
+  <div class="fade">
+    <div class="section-head"><div><p class="kicker">Vista general</p><h2 class="title">Buenas noches, equipo</h2></div></div>
+    <div class="stat-grid">
+      ${statCard('dollar','Ventas de hoy',money(412300),8,true)}
+      ${statCard('trendUp','Ventas semanales',money(4007000),5)}
+      ${statCard('sparkle','Ingresos del mes',money(15860000),12)}
+      ${statCard('users','Clientes hoy','186',-3)}
+    </div>
+    <div class="stat-grid">
+      ${statCard('grid','Mesas ocupadas',ocupadas+'/'+STATE.tables.length)}
+      ${statCard('grid','Mesas libres',libres)}
+      ${statCard('chef','Pedidos en cocina',enCocina)}
+      ${statCard('check','Entregados hoy',entregados)}
+    </div>
+    <div style="display:grid; grid-template-columns:1.6fr 1fr; gap:16px; margin-bottom:16px;">
+      <div class="card">
+        <p style="margin:0 0 4px; font-weight:600; font-size:13.5px;">Ventas de la semana</p>
+        <p style="margin:0 0 8px; font-size:12px; color:var(--textMuted);">Comparado con la semana anterior, +9.4%</p>
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="190">
+          <defs><linearGradient id="emberFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--ember)" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="var(--ember)" stop-opacity="0"/>
+          </linearGradient></defs>
+          <path d="${areaPath}" fill="url(#emberFill)"/>
+          <path d="${linePath}" fill="none" stroke="var(--ember)" stroke-width="2.4"/>
+          ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--ember)"/>`).join('')}
+        </svg>
+        <div style="display:flex; justify-content:space-between; padding:0 10px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--textMuted);">
+          ${WEEKLY_SALES.map(d=>`<span>${d.day}</span>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div><p style="margin:0 0 2px; font-weight:600; font-size:13.5px;">Stock critico</p>
+        <p style="margin:0; font-size:12px; color:var(--textMuted);">3 insumos por debajo del minimo</p></div>
+        ${[["Vino Malbec",14],["Lomo de res",22],["Provolone",8]].map(s=>`
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; color:var(--cherry);">${icon('alert',14)}<span style="color:var(--text); font-size:13px;">${s[0]}</span></div>
+            <span class="pill pill-cherry">${s[1]}%</span>
+          </div>`).join('')}
+        <div style="border-top:1px solid var(--borderSoft); padding-top:12px; margin-top:4px;">
+          <p style="margin:0 0 2px; font-weight:600; font-size:13.5px;">Producto mas vendido</p>
+          <p style="margin:0; font-family:'Fraunces',serif; font-size:17px; color:var(--ember);">Bife de chorizo</p>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div class="card">
+        <p style="margin:0 0 12px; font-weight:600; font-size:13.5px;">Platos mas vendidos del mes</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          ${TOP_DISHES.map(d=>`
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--textMuted); margin-bottom:4px;">
+                <span>${d.name}</span><span style="font-family:'JetBrains Mono',monospace;">${d.v}</span>
+              </div>
+              <div style="background:var(--elevated); border-radius:6px; height:8px; overflow:hidden;">
+                <div style="background:var(--ember); height:100%; width:${(d.v/maxDish*100).toFixed(0)}%;"></div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <p style="margin:0 0 12px; font-weight:600; font-size:13.5px;">Proximas reservas</p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          ${STATE.reservations.slice(0,4).map(r=>`
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <div style="width:30px; height:30px; border-radius:9px; background:var(--emberSoft); display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-size:12px; color:var(--emberText);">${initials(r.name)}</div>
+                <div><p style="margin:0; font-size:13px;">${r.name}</p>
+                <p style="margin:0; font-size:11.5px; color:var(--textMuted);">${r.people} personas - ${r.date.slice(8)}/${r.date.slice(5,7)}</p></div>
+              </div>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:12.5px;">${r.time}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMesas(){
+  const legend = [["herb","Libre"],["saffron","Reservada"],["cherry","Ocupada"],["sky","Esperando cuenta"]];
+  return `
+  <div class="fade">
+    <div class="section-head">
+      <div><p class="kicker">Plano del salon</p><h2 class="title">Mesas</h2></div>
+      <div class="legend">${legend.map(l=>`<div class="legend-item"><div class="legend-dot" style="background:var(--${l[0]});"></div>${l[1]}</div>`).join('')}</div>
+    </div>
+    <div class="tables-grid">
+      ${STATE.tables.map(tb=>{
+        const meta = STATUS_META[tb.status];
+        return `<button class="table-card fade" onclick="openTableModal(${tb.id})">
+          <div class="table-dot" style="background:var(--${meta.tone});"></div>
+          <div><p class="table-num">${String(tb.number).padStart(2,'0')}</p><p class="table-cap">${tb.capacity} personas</p></div>
+          <span class="pill pill-${meta.tone}">${meta.label}</span>
+          ${tb.mozo?`<p class="table-mozo">${tb.mozo} - desde ${tb.since}</p>`:''}
+        </button>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function openTableModal(id){
+  STATE.selectedTableId = id;
+  renderTableModal();
+  document.getElementById('tableModal').classList.add('open');
+}
+function closeTableModal(){ document.getElementById('tableModal').classList.remove('open'); }
+function renderTableModal(){
+  const tb = STATE.tables.find(x=>x.id===STATE.selectedTableId);
+  if(!tb) return;
+  document.getElementById('tableModalBox').innerHTML = `
+    <div class="modal-head">
+      <div><p style="margin:0; font-family:'Fraunces',serif; font-size:30px;">Mesa ${tb.number}</p>
+      <p style="margin:2px 0 0; font-size:12.5px; color:var(--textMuted);">${tb.capacity} personas ${tb.mozo?'- '+tb.mozo:''}</p></div>
+      <button class="modal-close" onclick="closeTableModal()">${icon('x',18)}</button>
+    </div>
+    <div class="grid2">
+      <button class="btn ${tb.status==='ocupada'?'active':''}" onclick="setTableStatus('ocupada')">Ocupar</button>
+      <button class="btn ${tb.status==='reservada'?'active':''}" onclick="setTableStatus('reservada')">Reservar</button>
+      <button class="btn ${tb.status==='cuenta'?'active':''}" onclick="setTableStatus('cuenta')">Pedir cuenta</button>
+      <button class="btn ${tb.status==='libre'?'active':''}" onclick="setTableStatus('libre')">Liberar mesa</button>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button class="btn primary" style="flex:1;">Crear pedido</button>
+      <button class="btn" style="flex:1;">Cobrar</button>
+    </div>`;
+}
+function setTableStatus(status){
+  const tb = STATE.tables.find(x=>x.id===STATE.selectedTableId);
+  tb.status = status;
+  tb.since = status==='libre' ? null : (tb.since || 'ahora');
+  tb.mozo = status==='libre' ? null : tb.mozo;
+  renderTableModal();
+  renderContent();
+}
+
+function renderPedidos(){
+  return `
+  <div class="fade">
+    <div class="section-head"><div><p class="kicker">Flujo operativo</p><h2 class="title">Pedidos</h2></div></div>
+    <div class="kanban scroll">
+      ${ORDER_FLOW.map(stage=>{
+        const items = STATE.orders.filter(o=>o.status===stage);
+        return `<div>
+          <div class="kanban-col-head"><p class="kanban-col-title">${ORDER_LABEL[stage]}</p><span class="kanban-col-count">${items.length}</span></div>
+          <div class="kanban-cards">
+            ${items.map(o=>{
+              const next = ORDER_FLOW[ORDER_FLOW.indexOf(o.status)+1];
+              const prioTone = o.priority==='alta'?'cherry':o.priority==='media'?'saffron':'herb';
+              return `<div class="order-card fade">
+                <div class="order-head"><span class="order-table">Mesa ${o.table}</span><span class="pill pill-${prioTone}">${o.priority}</span></div>
+                <ul class="order-items">${o.items.map(it=>`<li><span>${it.n}</span><span>x${it.q}</span></li>`).join('')}</ul>
+                ${next?`<button class="advance-btn" onclick="advanceOrder(${o.id})">Mover a ${ORDER_LABEL[next]} ${icon('arrowRight',13)}</button>`:''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+function advanceOrder(id){
+  const o = STATE.orders.find(x=>x.id===id);
+  const idx = ORDER_FLOW.indexOf(o.status);
+  o.status = ORDER_FLOW[Math.min(idx+1, ORDER_FLOW.length-1)];
+  renderContent();
+}
+
+function elapsedMins(createdAt){ return Math.max(0, Math.round((Date.now()-createdAt)/60000)); }
+function renderCocina(){
+  const active = STATE.orders.filter(o=>o.status==="pendiente"||o.status==="preparando"||o.status==="listo");
+  return `
+  <div class="fade">
+    <div class="section-head"><div><p class="kicker">Comandas en vivo</p><h2 class="title">Cocina</h2></div></div>
+    <div class="tickets-grid">
+      ${active.length===0?`<p style="color:var(--textMuted);">No hay comandas activas.</p>`:active.map((o,i)=>{
+        const mins = elapsedMins(o.createdAt);
+        const urgent = mins>=12;
+        const next = ORDER_FLOW[ORDER_FLOW.indexOf(o.status)+1];
+        const borderColor = o.priority==='alta'?'var(--cherry)':o.priority==='media'?'var(--saffron)':'var(--herb)';
+        const rot = ((i*37)%7-3);
+        return `<div class="ticket fade" style="transform:rotate(${rot}deg); border-top:5px solid ${borderColor};">
+          <div class="ticket-head">
+            <span class="ticket-table">MESA ${String(o.table).padStart(2,'0')}</span>
+            <span class="ticket-time ${urgent?'urgent':''}">${icon('clock',12)} ${mins} min</span>
+          </div>
+          <div class="ticket-items">${o.items.map(it=>`<div class="ticket-item"><span>${it.n}</span><span style="font-weight:700;">x${it.q}</span></div>`).join('')}</div>
+          <div class="ticket-foot">
+            <span class="ticket-prio">${o.priority} prioridad</span>
+            ${next?`<button class="ticket-btn" onclick="advanceOrder(${o.id})">${ORDER_LABEL[next].toUpperCase()} &#8594;</button>`:''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderMenu(){
+  const filtered = STATE.menuItems.filter(it =>
+    (STATE.menuCat==="Todas"||it.cat===STATE.menuCat) && it.name.toLowerCase().includes(STATE.menuQuery.toLowerCase())
+  );
+  return `
+  <div class="fade">
+    <div class="section-head">
+      <div><p class="kicker">Carta administrable</p><h2 class="title">Menu digital</h2></div>
+      <div class="search-box">${icon('search',14)}<input placeholder="Buscar plato" value="${STATE.menuQuery}" oninput="setMenuQuery(this.value)"/></div>
+    </div>
+    <div class="cat-bar">
+      ${["Todas",...CATEGORIES].map(c=>`<button class="cat-chip ${STATE.menuCat===c?'active':''}" onclick="setMenuCat('${c}')">${c}</button>`).join('')}
+    </div>
+    <div class="menu-grid">
+      ${filtered.map(it=>`
+        <div class="menu-card ${it.active?'':'inactive'}">
+          <div class="menu-row">
+            <span class="pill pill-neutral">${it.cat}</span>
+            ${it.popular?`<span class="pill pill-ember">${icon('star',10)} popular</span>`:''}
+          </div>
+          <p class="menu-name">${it.name}</p>
+          <p class="menu-desc">${it.desc}</p>
+          <div class="menu-foot">
+            <span class="menu-price">${money(it.price)}</span>
+            <button class="toggle-btn" onclick="toggleMenuItem(${it.id})">${it.active?'Desactivar':'Activar'}</button>
+          </div>
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+function setMenuCat(c){ STATE.menuCat=c; renderContent(); }
+function setMenuQuery(v){ STATE.menuQuery=v; renderContent(); preserveFocus('.search-box input'); }
+
+function renderReservas(){
+  const grouped = {};
+  STATE.reservations.forEach(r=>{ (grouped[r.date]=grouped[r.date]||[]).push(r); });
+  const dates = Object.keys(grouped).sort();
+  return `
+  <div class="fade">
+    <div class="section-head">
+      <div><p class="kicker">Disponibilidad y mesas</p><h2 class="title">Reservas</h2></div>
+      <button class="new-res-btn" onclick="openResModal()">${icon('plus',15)} Nueva reserva</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:22px;">
+      ${dates.map(date=>`
+        <div>
+          <p class="date-group-label">${date}</p>
+          ${grouped[date].sort((a,b)=>a.time.localeCompare(b.time)).map(r=>`
+            <div class="reserv-row">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="reserv-time">${r.time}</span>
+                <div><p class="reserv-name">${r.name}</p><p class="reserv-phone">${r.phone}</p></div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                ${r.notes?`<span class="reserv-notes">${r.notes}</span>`:''}
+                <span class="pill pill-sky">${icon('users',10)} ${r.people}</span>
+              </div>
+            </div>`).join('')}
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+function openResModal(){
+  document.getElementById('resModalBox').innerHTML = `
+    <div class="modal-head">
+      <p style="margin:0; font-family:'Fraunces',serif; font-size:20px;">Nueva reserva</p>
+      <button class="modal-close" onclick="closeResModal()">${icon('x',18)}</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <input class="form-input" id="rName" placeholder="Nombre y apellido"/>
+      <input class="form-input" id="rPhone" placeholder="Telefono"/>
+      <div class="grid3">
+        <input class="form-input" id="rPeople" type="number" min="1" value="2"/>
+        <input class="form-input" id="rDate" type="date" value="2026-06-30"/>
+        <input class="form-input" id="rTime" type="time" value="20:00"/>
+      </div>
+      <input class="form-input" id="rNotes" placeholder="Observaciones (opcional)"/>
+      <button class="btn primary" style="margin-top:4px; padding:11px;" onclick="addReservation()">Confirmar reserva</button>
+    </div>`;
+  document.getElementById('resModal').classList.add('open');
+}
+function closeResModal(){ document.getElementById('resModal').classList.remove('open'); }
+function addReservation(){
+  const name = document.getElementById('rName').value.trim();
+  if(!name) return;
+  STATE.reservations.push({
+    id: Date.now(), name,
+    phone: document.getElementById('rPhone').value,
+    people: Number(document.getElementById('rPeople').value)||1,
+    date: document.getElementById('rDate').value,
+    time: document.getElementById('rTime').value,
+    notes: document.getElementById('rNotes').value,
+  });
+  closeResModal();
+  renderContent();
+}
+function toggleMenuItem(id){
+  const it = STATE.menuItems.find(x=>x.id===id);
+  it.active = !it.active;
+  renderContent();
+}
+
+/* ---------------------------------------------------------------- */
+/*  Shell                                                            */
+/* ---------------------------------------------------------------- */
+function setRole(role){
+  STATE.role = role;
+  const visible = NAV.filter(n=>n.roles.includes(role));
+  if(!visible.find(n=>n.id===STATE.tab)) STATE.tab = visible[0] ? visible[0].id : 'dashboard';
+  renderAll();
+}
+function setTab(id){ STATE.tab = id; renderAll(); }
+function toggleTheme(){
+  STATE.dark = !STATE.dark;
+  document.getElementById('app').setAttribute('data-theme', STATE.dark ? 'dark' : 'light');
+  document.getElementById('themeBtn').innerHTML = icon(STATE.dark ? 'sun' : 'moon');
+}
+function preserveFocus(sel){
+  const el = document.querySelector(sel);
+  if(el){ el.focus(); const v=el.value; el.value=''; el.value=v; }
+}
+
+function renderNav(){
+  const visible = NAV.filter(n=>n.roles.includes(STATE.role));
+  document.getElementById('nav').innerHTML = visible.map(item=>`
+    <button class="nav-item ${STATE.tab===item.id?'active':''}" onclick="setTab('${item.id}')">
+      ${icon(item.icon)} ${item.label}
+    </button>`).join('');
+  const sel = document.getElementById('roleSelect');
+  sel.innerHTML = ROLES.map(r=>`<option value="${r}" ${r===STATE.role?'selected':''}>${r}</option>`).join('');
+}
+
+function renderContent(){
+  const map = { dashboard:renderDashboard, mesas:renderMesas, pedidos:renderPedidos, cocina:renderCocina, menu:renderMenu, reservas:renderReservas };
+  document.getElementById('content').innerHTML = (map[STATE.tab]||renderDashboard)();
+  document.getElementById('crumbTab').textContent = (NAV.find(n=>n.id===STATE.tab)||{}).label || '';
+}
+
+function renderAll(){
+  renderNav();
+  renderContent();
+}
+
+document.getElementById('themeBtn').innerHTML = icon('sun');
+renderAll();
+setInterval(()=>{ if(STATE.tab==='cocina') renderContent(); }, 30000);
+</script>
+</body>
+</html>
